@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clothes Szókincs Kvíz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .primary-btn {
+            transition: all 0.15s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        }
+        .primary-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px -1px rgba(0,0,0,0.15), 0 3px 5px -1px rgba(0,0,0,0.08);
+        }
+        .primary-btn:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+        .dark-mode {
+            background-color: #1a202c;
+            color: #f7fafc;
+        }
+        .dark-mode .bg-white { background-color: #2d3748; }
+        .dark-mode .text-gray-600 { color: #a0aec0; }
+        .dark-mode .text-gray-700 { color: #cbd5e0; }
+        .dark-mode .text-gray-800 { color: #e2e8f0; }
+        .dark-mode .border-gray-100 { border-color: #4a5568; }
+        .dark-mode .bg-blue-50 { background-color: #2a4365; }
+        .dark-mode .border-blue-500 { border-color: #63b3ed; }
+        .dark-mode #answer-input { background-color: #2d3748; color: #f7fafc; border-color: #4a5568; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div id="quiz-container" class="w-full max-w-lg bg-white rounded-xl shadow-2xl p-6 md:p-10 border border-gray-100">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-blue-600 mb-2">Szókincs Kvíz</h1>
+            <p class="text-gray-600 text-lg">Clothes – Öltözék</p>
+            <div class="mt-4 text-xl font-semibold text-gray-700">
+                Pontszám: <span id="score" class="text-green-600">0</span> / <span id="total-questions">0</span>
+                <span class="ml-4 text-base text-gray-500">(Kérdés: <span id="current-question-number">0</span> / <span id="total-questions-2">0</span>)</span>
+            </div>
+        </header>
+
+        <div class="text-center mb-4">
+            <button id="dark-mode-toggle" class="primary-btn bg-gray-800 text-white font-bold py-2 px-4 rounded-lg text-lg">
+                🌙 Sötét mód
+            </button>
+        </div>
+
+        <div id="game-content">
+            <div id="question-card" class="bg-blue-50 p-6 rounded-lg mb-6 border-l-4 border-blue-500 shadow-md">
+                <p id="direction-info" class="text-sm text-blue-500 font-medium mb-2 uppercase tracking-wider"></p>
+                <h2 id="question-word" class="text-4xl font-bold text-gray-800 break-words">Kvíz betöltése...</h2>
+            </div>
+
+            <input type="text" id="answer-input" placeholder="Ide írd a fordítást..."
+                   class="w-full p-3 mb-4 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-200"
+                   autocomplete="off" disabled>
+
+            <button id="submit-btn" class="primary-btn w-full bg-blue-600 text-white font-bold py-3 rounded-lg text-xl" disabled>
+                Ellenőrzés
+            </button>
+
+            <div id="feedback-message" class="text-center mt-4 text-lg font-semibold h-6"></div>
+        </div>
+
+        <div id="end-screen" class="hidden text-center mt-6">
+            <h3 id="end-message" class="text-3xl font-bold text-gray-800 mb-4"></h3>
+            <div id="results-table-container" class="overflow-x-auto mb-6">
+                <table id="results-table" class="w-full text-left border-collapse" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th class="px-2 py-1">Kérdés</th>
+                            <th class="px-2 py-1">Helyes válasz(ok)</th>
+                            <th class="px-2 py-1">A te válaszod</th>
+                            <th class="px-2 py-1">Eredmény</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-table-body"></tbody>
+                </table>
+            </div>
+            <button id="restart-btn" class="primary-btn bg-green-500 text-white font-bold py-3 px-6 rounded-lg text-lg">
+                Újraindítás
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const wordPairs = [
+            { en: 'appropriate for the', hu: ['alkalomhoz illő viselet'] },
+            { en: 'baseball cap', hu: ['baseball sapka'] },
+            { en: 'belt', hu: ['öv'] },
+            { en: 'blouse', hu: ['blúz'] },
+            { en: 'boots', hu: ['bakancs','csizma'] },
+            { en: 'bracelet', hu: ['karkötő'] },
+            { en: 'braces', hu: ['nadrágtartó'] },
+            { en: 'cap', hu: ['sapka'] },
+            { en: 'cardigan', hu: ['kardigán'] },
+            { en: 'coat', hu: ['kabát'] },
+            { en: 'jacket', hu: ['dzseki'] },
+            { en: 'designer', hu: ['márkás'] },
+            { en: 'expensive', hu: ['drága'] },
+            { en: 'second-hand', hu: ['használt'] },
+            { en: 'dressing gown', hu: ['köntös'] },
+            { en: 'earring', hu: ['fülbevaló'] },
+            { en: 'evening dress', hu: ['estélyi ruha'] },
+            { en: 'flip-flops', hu: ['strandpapucs'] },
+            { en: 'formal', hu: ['alkalmi'] },
+            { en: 'smart', hu: ['csinos'] },
+            { en: 'elegant', hu: ['elegáns'] }
+        ];
+
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswerSubmitted = false;
+        let userAnswers = [];
+
+        const questionWordEl = document.getElementById('question-word');
+        const directionInfoEl = document.getElementById('direction-info');
+        const answerInputEl = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const scoreEl = document.getElementById('score');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const currentQuestionNumberEl = document.getElementById('current-question-number');
+        const totalQuestions2El = document.getElementById('total-questions-2');
+        const gameContentEl = document.getElementById('game-content');
+        const endScreenEl = document.getElementById('end-screen');
+        const endMessageEl = document.getElementById('end-message');
+        const restartBtn = document.getElementById('restart-btn');
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function initializeGame() {
+            questions = [];
+            currentQuestionIndex = 0;
+            score = 0;
+            isAnswerSubmitted = false;
+            userAnswers = [];
+
+            wordPairs.forEach(pair => {
+                const isEnToHu = Math.random() < 0.5;
+                questions.push({
+                    question: isEnToHu ? pair.en : pair.hu[0], // mindig csak az első magyar szó
+                    answers: pair.hu,
+                    direction: isEnToHu ? 'Angol → Magyar' : 'Magyar → Angol'
+                });
+            });
+
+            shuffleArray(questions);
+
+            totalQuestionsEl.textContent = questions.length;
+            totalQuestions2El.textContent = questions.length;
+            updateScoreDisplay();
+
+            gameContentEl.classList.remove('hidden');
+            endScreenEl.classList.add('hidden');
+            answerInputEl.disabled = false;
+            submitBtn.disabled = false;
+
+            displayCurrentQuestion();
+        }
+
+        function displayCurrentQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                const currentQuestion = questions[currentQuestionIndex];
+                questionWordEl.textContent = currentQuestion.question;
+                directionInfoEl.textContent = currentQuestion.direction;
+                currentQuestionNumberEl.textContent = currentQuestionIndex + 1;
+                answerInputEl.value = '';
+                feedbackMessageEl.textContent = '';
+                submitBtn.textContent = 'Ellenőrzés';
+                submitBtn.classList.remove('bg-green-500');
+                submitBtn.classList.add('bg-blue-600');
+                isAnswerSubmitted = false;
+                answerInputEl.focus();
+            } else {
+                endGame();
+            }
+        }
+
+        function checkAnswer() {
+            if (isAnswerSubmitted) {
+                currentQuestionIndex++;
+                displayCurrentQuestion();
+                return;
+            }
+
+            const userAnswer = answerInputEl.value.trim().toLowerCase();
+            const currentQuestion = questions[currentQuestionIndex];
+
+            let correctAnswers = currentQuestion.direction.includes('Angol → Magyar') 
+                ? currentQuestion.answers.map(a => a.toLowerCase())
+                : [wordPairs.find(p => p.hu.includes(currentQuestion.question)).en.toLowerCase()];
+
+            const isCorrect = correctAnswers.some(ans => ans === userAnswer);
+
+            userAnswers[currentQuestionIndex] = {
+                question: currentQuestion.question,
+                correct: correctAnswers.join(' / '),
+                user: answerInputEl.value,
+                result: isCorrect ? '✅' : '❌'
+            };
+
+            if (isCorrect) {
+                score++;
+                feedbackMessageEl.textContent = 'Helyes! ✅';
+                feedbackMessageEl.className = 'text-center mt-4 text-lg font-semibold text-green-600';
+            } else {
+                feedbackMessageEl.textContent = `Helytelen. ❌ A helyes válasz: "${correctAnswers.join(' / ')}"`;
+                feedbackMessageEl.className = 'text-center mt-4 text-lg font-semibold text-red-600';
+            }
+
+            updateScoreDisplay();
+            isAnswerSubmitted = true;
+            submitBtn.textContent = 'Következő szó >>';
+            submitBtn.classList.remove('bg-blue-600');
+            submitBtn.classList.add('bg-green-500');
+        }
+
+        function endGame() {
+            gameContentEl.classList.add('hidden');
+            endScreenEl.classList.remove('hidden');
+            const percentage = Math.round((score / questions.length) * 100);
+            endMessageEl.innerHTML = `Vége a kvíznek! <br> Eredményed: ${score} / ${questions.length} (${percentage}%)`;
+            renderResultsTable();
+        }
+
+        function renderResultsTable() {
+            const table = document.getElementById('results-table');
+            const tbody = document.getElementById('results-table-body');
+            tbody.innerHTML = '';
+            userAnswers.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-2 py-1">${item.question}</td>
+                    <td class="px-2 py-1">${item.correct}</td>
+                    <td class="px-2 py-1">${item.user}</td>
+                    <td class="px-2 py-1">${item.result}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            table.style.display = 'table';
+        }
+
+        function updateScoreDisplay() { scoreEl.textContent = score; }
+
+        submitBtn.addEventListener('click', checkAnswer);
+        restartBtn.addEventListener('click', initializeGame);
+        answerInputEl.addEventListener('keypress', (e) => { if (e.key==='Enter' && !submitBtn.disabled) { e.preventDefault(); checkAnswer(); } });
+
+        darkModeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            darkModeToggle.textContent = document.body.classList.contains('dark-mode') ? '☀️ Világos mód' : '🌙 Sötét mód';
+        });
+
+        window.onload = initializeGame;
+    </script>
+</body>
+</html>
